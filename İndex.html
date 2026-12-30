@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futbol Tahmin AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial;padding:18px}
+h1{text-align:center;color:#36dc91}
+.sub{text-align:center;color:#aaa}
+.card{background:#1c2934;padding:18px;border-radius:15px;margin:18px 0}
+input{width:100%;padding:14px;margin:8px 0;background:#101820;color:white;border:1px solid #40515f;border-radius:9px;font-size:16px}
+button{width:100%;padding:15px;background:#20c77b;color:#071b12;border:0;border-radius:9px;font-size:17px;font-weight:bold;margin-top:12px}
+.result{font-size:18px;line-height:2}
+.green{color:#36dc91}
+.small{color:#aaa;font-size:12px}
+</style>
+</head>
+<body>
+<h1>⚽ FUTBOL TAHMİN AI</h1>
+<p class="sub">İstatistiksel Maç Analiz Sistemi</p>
+
+<div class="card">
+<h3>🏟️ Maç Bilgileri</h3>
+<input id="home" placeholder="Ev sahibi takım">
+<input id="away" placeholder="Deplasman takımı">
+
+<h3>Ev sahibi istatistikleri</h3>
+<input id="hg" type="number" step="0.1" placeholder="Maç başına attığı gol">
+<input id="hc" type="number" step="0.1" placeholder="Maç başına yediği gol">
+
+<h3>Deplasman istatistikleri</h3>
+<input id="ag" type="number" step="0.1" placeholder="Maç başına attığı gol">
+<input id="ac" type="number" step="0.1" placeholder="Maç başına yediği gol">
+
+<button onclick="analyze()">MAÇI ANALİZ ET</button>
+</div>
+
+<div class="card" id="output">
+<h3>📊 Analiz Sonuçları</h3>
+<p>Maç bilgilerini girip analiz butonuna bas.</p>
+</div>
+
+<script>
+function poisson(k,l){
+ return Math.exp(-l)*Math.pow(l,k)/factorial(k);
+}
+function factorial(n){
+ let r=1;
+ for(let i=2;i<=n;i++)r*=i;
+ return r;
+}
+function analyze(){
+ const h=document.getElementById('home').value||"Ev sahibi";
+ const a=document.getElementById('away').value||"Deplasman";
+ const hg=Number(document.getElementById('hg').value);
+ const hc=Number(document.getElementById('hc').value);
+ const ag=Number(document.getElementById('ag').value);
+ const ac=Number(document.getElementById('ac').value);
+
+ if([hg,hc,ag,ac].some(x=>!Number.isFinite(x)||x<=0)){
+ alert("Lütfen dört gol ortalamasını da sıfırdan büyük gir.");
+ return;
+ }
+
+ const lh=hg*ac/1.35;
+ const la=ag*hc/1.35;
+ let one=0,draw=0,two=0,over=0,btts=0;
+ let best={p:-1,i:0,j:0};
+
+ for(let i=0;i<=12;i++){
+  for(let j=0;j<=12;j++){
+   let p=poisson(i,lh)*poisson(j,la);
+   if(i>j)one+=p;
+   else if(i===j)draw+=p;
+   else two+=p;
+   if(i+j>2)over+=p;
+   if(i>0&&j>0)btts+=p;
+   if(p>best.p)best={p,i,j};
+  }
+ }
+
+ const pct=x=>(x*100).toFixed(1);
+ document.getElementById('output').innerHTML=`
+ <h3>📊 ${h} - ${a}</h3>
+ <div class="result">
+ <p>1 - Ev sahibi: <b class="green">%${pct(one)}</b></p>
+ <p>X - Beraberlik: <b class="green">%${pct(draw)}</b></p>
+ <p>2 - Deplasman: <b class="green">%${pct(two)}</b></p>
+ <hr>
+ <p>2.5 ÜST: <b>%${pct(over)}</b></p>
+ <p>2.5 ALT: <b>%${pct(1-over)}</b></p>
+ <p>KG VAR: <b>%${pct(btts)}</b></p>
+ <p>KG YOK: <b>%${pct(1-btts)}</b></p>
+ <hr>
+ <h2 class="green">Tahmini skor: ${best.i} - ${best.j}</h2>
+ <p>Ev sahibi beklenen gol: ${lh.toFixed(2)}</p>
+ <p>Deplasman beklenen gol: ${la.toFixed(2)}</p>
+ </div>
+ <p class="small">Bu sonuçlar girilen örnek istatistiklerden üretilen matematiksel olasılıklardır. Gerçek maç verisi değildir ve garanti sunmaz.</p>`;
+}
+</script>
+</body>
+</html>
